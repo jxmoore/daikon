@@ -7,6 +7,7 @@ namespace Daikon.Capture;
 /// <summary>Win32 declarations. Coordinates are physical pixels throughout.</summary>
 internal static class Native
 {
+    public const int WM_QUIT = 0x0012;
     public const int WM_INPUT = 0x00FF;
     public const int WM_HOTKEY = 0x0312;
     public const int WM_MOUSEACTIVATE = 0x0021;
@@ -23,6 +24,17 @@ internal static class Native
     {
         public int X;
         public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MSG
+    {
+        public IntPtr Window;
+        public int Id;
+        public IntPtr WParam;
+        public IntPtr LParam;
+        public uint Time;
+        public POINT Point;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -167,6 +179,18 @@ internal static class Native
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     public static extern int SHCreateItemFromParsingName(
         string path, IntPtr bindContext, in Guid id, out IShellItemImageFactory item);
+
+    [DllImport("user32.dll", EntryPoint = "GetMessageW")]
+    public static extern int GetMessage(out MSG message, IntPtr window, uint min, uint max);
+
+    [DllImport("user32.dll", EntryPoint = "DispatchMessageW")]
+    public static extern IntPtr DispatchMessage(in MSG message);
+
+    [DllImport("user32.dll", EntryPoint = "DefWindowProcW")]
+    public static extern IntPtr DefWindowProc(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", EntryPoint = "PostThreadMessageW")]
+    public static extern bool PostThreadMessage(uint thread, int message, IntPtr wParam, IntPtr lParam);
 
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] devices, uint count, int size);

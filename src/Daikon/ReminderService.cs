@@ -66,12 +66,7 @@ public sealed class ReminderService(ReminderStore store, Notifier notifier)
         notifier.Clear(id);
         return () =>
         {
-            if (picture is not null)
-            {
-                store.SaveImage(id, picture);
-            }
-
-            store.Add(reminder);
+            store.Add(reminder with { ImageFile = picture is null ? null : store.SaveImage(id, picture) });
         };
     }
 

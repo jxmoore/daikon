@@ -1,6 +1,5 @@
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
-using System.Windows.Threading;
 
 namespace Daikon.Capture;
 
@@ -20,7 +19,7 @@ internal sealed class MouseMonitor : IDisposable
 {
     private readonly Action<MouseAction, Native.POINT> _onAction;
     private readonly Thread _thread;
-    private Dispatcher? _dispatcher;
+    private uint _threadId;
 
     /// <param name="onAction">Runs on the monitor's own thread and should return quickly.</param>
     public MouseMonitor(Action<MouseAction, Native.POINT> onAction)
@@ -35,7 +34,7 @@ internal sealed class MouseMonitor : IDisposable
 
     public void Dispose()
     {
-        _dispatcher?.InvokeShutdown();
+        Native.PostThreadMessage(_threadId, Native.WM_QUIT, IntPtr.Zero, IntPtr.Zero);
         _thread.Join(TimeSpan.FromSeconds(2));
     }
 
@@ -43,7 +42,6 @@ internal sealed class MouseMonitor : IDisposable
     {
         var messageOnly = new IntPtr(-3);
         using var source = new HwndSource(new HwndSourceParameters("DaikonMouse") { ParentWindow = messageOnly, WindowStyle = 0 });
-        source.AddHook(OnMessage);
         const uint inputSink = 0x100; // Also while another app has the focus.
         var mouse = new Native.RAWINPUTDEVICE { UsagePage = 1, Usage = 2, Flags = inputSink, Target = source.Handle };
         if (!Native.RegisterRawInputDevices([mouse], 1, Marshal.SizeOf<Native.RAWINPUTDEVICE>()))
@@ -51,33 +49,41 @@ internal sealed class MouseMonitor : IDisposable
             Log.Info($"Raw input is not available: error {Marshal.GetLastWin32Error()}");
         }
 
-        _dispatcher = Dispatcher.CurrentDispatcher;
+        _threadId = Native.GetCurrentThreadId();
         ready.Set();
-        Dispatcher.Run();
+
+        // A gaming mouse sends thousands of messages a second while it moves, so they are read right here
+        // instead of taking the long way through WPF.
+        while (Native.GetMessage(out var message, IntPtr.Zero, 0, 0) > 0)
+        {
+            if (message.Id == Native.WM_INPUT)
+            {
+                OnInput(message.LParam);
+                Native.DefWindowProc(message.Window, message.Id, message.WParam, message.LParam); // Frees the input.
+            }
+            else
+            {
+                Native.DispatchMessage(message);
+            }
+        }
     }
 
-    private IntPtr OnMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    private void OnInput(IntPtr input)
     {
-        if (message != Native.WM_INPUT)
-        {
-            return IntPtr.Zero;
-        }
-
         const uint readInput = 0x10000003;
         var size = Marshal.SizeOf<Native.RAWINPUT>();
-        if (Native.GetRawInputData(lParam, readInput, out var data, ref size, Marshal.SizeOf<Native.RAWINPUTHEADER>()) <= 0
+        if (Native.GetRawInputData(input, readInput, out var data, ref size, Marshal.SizeOf<Native.RAWINPUTHEADER>()) <= 0
             || data.Header.Type != 0
             || data.Mouse.ButtonFlags == 0
             || !Native.GetCursorPos(out var point))
         {
-            return IntPtr.Zero;
+            return;
         }
 
         Report(0x1, MouseAction.LeftDown);
         Report(0x2, MouseAction.LeftUp);
         Report(0x4, MouseAction.RightDown);
         Report(0x8, MouseAction.RightUp);
-        return IntPtr.Zero;
 
         void Report(int flag, MouseAction action)
         {

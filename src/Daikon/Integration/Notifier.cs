@@ -81,7 +81,7 @@ public sealed class Notifier
 
         switch (reminder.Kind)
         {
-            case ReminderKind.Text when !string.IsNullOrWhiteSpace(reminder.Text):
+            case ReminderKind.Text when !string.IsNullOrWhiteSpace(reminder.Text) && reminder.Text != reminder.Title:
                 builder.AddText($"“{Shorten(reminder.Text, 400)}”");
                 break;
             case ReminderKind.File when reminder.Files.Count > 0:
