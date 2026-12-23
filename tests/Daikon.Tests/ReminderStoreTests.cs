@@ -38,6 +38,20 @@ public class ReminderStoreTests : TempDirectory
     }
 
     [Fact]
+    public async Task Saves_even_if_another_program_holds_the_file_for_a_moment()
+    {
+        var store = new ReminderStore(Dir);
+        store.Add(new Reminder { Title = "first" });
+        var held = new FileStream(Path.Combine(Dir, "reminders.json"), FileMode.Open, FileAccess.Read, FileShare.Read);
+        var saving = Task.Run(() => store.Add(new Reminder { Title = "second" }));
+        await Task.Delay(80);
+        Assert.False(saving.IsCompleted);
+        await held.DisposeAsync();
+        await saving;
+        Assert.Equal(2, new ReminderStore(Dir).All().Count);
+    }
+
+    [Fact]
     public void Deleting_removes_the_picture_too()
     {
         var store = new ReminderStore(Dir);

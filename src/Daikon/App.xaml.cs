@@ -24,6 +24,7 @@ public partial class App : Application
     private TrayIcon _tray = null!;
     private MainWindow? _main;
     private bool _capturing;
+    private volatile bool _locked;
 
     public App(AppMessage? startMessage)
     {
@@ -246,14 +247,31 @@ public partial class App : Application
         switch (e.Reason)
         {
             case SessionSwitchReason.SessionLock:
+                _locked = true;
+                _scheduler.Pause();
+                break;
             case SessionSwitchReason.ConsoleDisconnect:
             case SessionSwitchReason.RemoteDisconnect:
                 _scheduler.Pause();
                 break;
             case SessionSwitchReason.SessionUnlock:
-                // Let the desktop come back first, or the notification plays behind the lock screen.
-                Task.Delay(1500).ContinueWith(_ => _scheduler.Resume(), TaskScheduler.Default);
+                _locked = false;
+                ResumeSoon();
                 break;
+            case SessionSwitchReason.ConsoleConnect:
+            case SessionSwitchReason.RemoteConnect:
+                ResumeSoon(); // Switching back does not always involve the lock screen.
+                break;
+        }
+
+        // Let the desktop come back first, or the notification plays behind the lock screen.
+        async void ResumeSoon()
+        {
+            await Task.Delay(1500);
+            if (!_locked)
+            {
+                _scheduler.Resume();
+            }
         }
     }
 }
