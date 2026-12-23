@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Daikon – Remind me",
+  "version": "1.0.0",
+  "description": "Adds \"Remind me\" to the right-click menu for text, pictures, links and pages.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxoAYS5z8cRg5G94dSyoa0z+8yFygkVN2RPniZxNMD3wU9MgX1AgI4Nc8Nn8eoYJ4ZCP/TyU4fNL02dKSwMJ8fi2A3IEUJJlKz1iW3mvDQQ/g/z9JBF8696pk+DPacGlUsXLhbiQZF994thSh/mq1MpP4EBRTyGC1vmp/owmlKzfXIzQIhdWbITbDRitQ9eNTtQpxEXDB00PjWpoK1xYhfbzHdhPV+w1X83OxP0ZkddVv3UHinAzxMeAW/RssAfo3IFmUBY6lalONP7Uv+Lx1WxEqnkHr0PkREDOHvPVyY4kLPf17Yix4J4O5TFOEoLlhtXkGytTx+U/BtlX12tStGQIDAQAB",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "permissions": ["contextMenus", "nativeMessaging", "activeTab", "scripting"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Remind me about this page" }
+}
