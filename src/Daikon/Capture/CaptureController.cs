@@ -194,23 +194,14 @@ internal sealed class CaptureController : IDisposable
                 return;
             }
 
-            // Chromium apps (Slack, Teams, browsers) only start describing their contents once asked. Look
-            // again just beside the point, because the menu now covers the point itself.
-            if (Native.ClassName(click.Window) != "Chrome_WidgetWin_1")
-            {
-                return;
-            }
-
-            foreach (var delay in new[] { 200, 450 })
+            // After a quick click the menu may already have covered the point when we asked, so look just beside
+            // it. Chromium apps (Slack, Teams, browsers) also only start describing their contents once asked.
+            var beside = new Native.POINT { X = click.Point.X - 4, Y = click.Point.Y - 4 };
+            var isChromium = Native.ClassName(click.Window) == "Chrome_WidgetWin_1";
+            foreach (var delay in isChromium ? new[] { 0, 200, 450 } : [0, 150])
             {
                 Thread.Sleep(delay);
-                if (click.Number != _latest)
-                {
-                    return;
-                }
-
-                var beside = new Native.POINT { X = click.Point.X - 4, Y = click.Point.Y - 4 };
-                if (TryOffer(click, _reader.ElementAt(beside)))
+                if (click.Number != _latest || TryOffer(click, _reader.ElementAt(beside)))
                 {
                     return;
                 }

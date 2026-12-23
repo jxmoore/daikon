@@ -11,7 +11,7 @@ namespace Daikon.Capture;
 public partial class CaptureButton : Window
 {
     private readonly Action<Func<CaptureRequest>> _onAccept;
-    private readonly DispatcherTimer _timeout = new() { Interval = TimeSpan.FromSeconds(6) };
+    private readonly DispatcherTimer _timeout = new() { Interval = TimeSpan.FromSeconds(12) };
     private readonly object _gate = new();
     private Func<CaptureRequest>? _build;
     private Native.RECT _bounds; // Guarded by _gate: the mouse thread reads it.

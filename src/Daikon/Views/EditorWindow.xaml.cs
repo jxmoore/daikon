@@ -101,7 +101,7 @@ public partial class EditorWindow : FluentWindow
     {
         base.OnSourceInitialized(e);
 
-        // Open on the monitor where the user is working.
+        // Open where the user is looking: at the mouse, but entirely on that monitor.
         if (!Native.GetCursorPos(out var mouse))
         {
             return;
@@ -109,24 +109,24 @@ public partial class EditorWindow : FluentWindow
 
         var handle = new WindowInteropHelper(this).Handle;
         var work = Native.MonitorAt(mouse).Work;
-        Native.SetWindowPos(
-            handle, IntPtr.Zero, work.Left + 50, work.Top + 50, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOACTIVATE | 0x4);
-        SizeChanged += CenterOnce;
 
-        void CenterOnce(object sender, SizeChangedEventArgs args)
+        // Go to that monitor first, so that the size is measured at its scale.
+        Move(work.Left, work.Top);
+        Loaded += (_, _) =>
         {
-            SizeChanged -= CenterOnce;
+            const int gap = 16;
             var dpi = VisualTreeHelper.GetDpi(this);
-            var width = ActualWidth * dpi.DpiScaleX;
-            var height = ActualHeight * dpi.DpiScaleY;
-            Native.SetWindowPos(
-                handle,
-                IntPtr.Zero,
-                (int)(work.Left + ((work.Width - width) / 2)),
-                (int)(work.Top + Math.Max(0, (work.Height - height) * 0.4)),
-                0,
-                0,
-                Native.SWP_NOSIZE | Native.SWP_NOACTIVATE | 0x4);
+            var width = (int)(ActualWidth * dpi.DpiScaleX);
+            var height = (int)(ActualHeight * dpi.DpiScaleY);
+            Move(
+                Math.Max(work.Left + gap, Math.Min(mouse.X - (width / 2), work.Right - width - gap)),
+                Math.Max(work.Top + gap, Math.Min(mouse.Y - (height / 4), work.Bottom - height - gap)));
+        };
+
+        void Move(int x, int y)
+        {
+            const uint noZOrder = 0x4;
+            Native.SetWindowPos(handle, IntPtr.Zero, x, y, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOACTIVATE | noZOrder);
         }
     }
 

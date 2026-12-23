@@ -29,7 +29,10 @@ internal sealed record SourceApp(string ProcessName, string? DisplayName)
                 // Protected or elevated process: the plain name has to do.
             }
 
-            return new(process.ProcessName, string.IsNullOrWhiteSpace(name) ? process.ProcessName : name.Trim());
+            name = string.IsNullOrWhiteSpace(name) ? process.ProcessName : name.Trim();
+            return new(
+                process.ProcessName,
+                name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name);
         }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException)
         {
